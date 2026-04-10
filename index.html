@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GREEN-API DevOps Test</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; display: flex; gap: 40px; }
+        .controls { width: 400px; display: flex; flex-direction: column; gap: 15px; }
+        .output { flex-grow: 1; }
+        
+        input, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        textarea { resize: vertical; }
+        button { padding: 10px; cursor: pointer; background-color: #f0f0f0; border: 1px solid #999; border-radius: 4px; width: 100%; }
+        button:hover { background-color: #e0e0e0; }
+
+        .group { display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .label { font-size: 14px; margin-bottom: 5px; }
+        #responseLog { height: 500px; font-family: monospace; background: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="group">
+            <input type="text" id="idInstance" placeholder="idInstance" value="">
+            <input type="text" id="apiTokenInstance" placeholder="ApiTokenInstance" value="">
+        </div>
+
+        <div class="group">
+            <button onclick="getSettings()">getSettings</button>
+            <button onclick="getStateInstance()">getStateInstance</button>
+        </div>
+
+        <div class="group">
+            <input type="text" id="msgPhone" placeholder="77771234567">
+            <textarea id="msgText" placeholder="Hello World!" rows="3"></textarea>
+            <button onclick="sendMessage()">sendMessage</button>
+        </div>
+
+        <div class="group">
+            <input type="text" id="filePhone" placeholder="77771234567">
+            <input type="text" id="fileUrl" placeholder="https://my.site.com/img/horse.png">
+            <button onclick="sendFileByUrl()">sendFileByUrl</button>
+        </div>
+    </div>
+
+    <div class="output">
+        <div class="label">Ответ:</div>
+        <textarea id="responseLog" readonly></textarea>
+    </div>
+
+    <script>
+        const API_URL = 'https://1105.api.green-api.com';
+
+        // Вспомогательная функция для логов
+        function logResponse(data) {
+            const logArea = document.getElementById('responseLog');
+            logArea.value = JSON.stringify(data, null, 4);
+        }
+
+        // Вспомогательная функция для формирования URL
+        function getBaseUrl() {
+            const id = document.getElementById('idInstance').value;
+            const token = document.getElementById('apiTokenInstance').value;
+            return `${API_URL}/waInstance${id}`;
+        }
+
+        async function makeRequest(method, path, body = null) {
+            const token = document.getElementById('apiTokenInstance').value;
+            const url = `${getBaseUrl()}/${path}/${token}`;
+            
+            const options = {
+                method: method,
+                headers: { 'Content-Type': 'application/json' }
+            };
+            if (body) options.body = JSON.stringify(body);
+
+            try {
+                const response = await fetch(url, options);
+                const result = await response.json();
+                logResponse(result);
+            } catch (error) {
+                logResponse({ error: "Request failed", details: error.message });
+            }
+        }
+
+        // 1. getSettings
+        function getSettings() {
+            makeRequest('GET', 'getSettings');
+        }
+
+        // 2. getStateInstance
+        function getStateInstance() {
+            makeRequest('GET', 'getStateInstance');
+        }
+
+        // 3. sendMessage
+        function sendMessage() {
+            const phone = document.getElementById('msgPhone').value;
+            const message = document.getElementById('msgText').value;
+            
+            const body = {
+                chatId: phone.includes('@') ? phone : `${phone}@c.us`,
+                message: message
+            };
+            makeRequest('POST', 'sendMessage', body);
+        }
+
+        // 4. sendFileByUrl
+        function sendFileByUrl() {
+            const phone = document.getElementById('filePhone').value;
+            const urlFile = document.getElementById('fileUrl').value;
+            
+            // Извлекаем имя файла из URL 
+            const fileName = urlFile.split('/').pop() || 'file.dat';
+
+            const body = {
+                chatId: phone.includes('@') ? phone : `${phone}@c.us`,
+                urlFile: urlFile,
+                fileName: fileName
+            };
+            makeRequest('POST', 'sendFileByUrl', body);
+        }
+    </script>
+</body>
+</html>
